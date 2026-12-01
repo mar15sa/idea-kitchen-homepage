@@ -546,7 +546,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
         </details>
         <details>
           <summary>How does payment work?</summary>
-          <p>You pay half of your map's price when you send your request, and we start right away. The other half, plus any extras you picked, is due when your map goes live. Payments are in US dollars and go through Stripe.</p>
+          <p>You pay half of your total, including the extras you picked, when you send your request. The remaining half is due when your map goes live. Payments are in US dollars and go through Stripe.</p>
         </details>
         <details>
           <summary>Where do the facts come from?</summary>
@@ -666,7 +666,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
         </div>
         <div class="pm-thanks" id="pm-pay" tabindex="-1" hidden>
           <h2>Your request is in</h2>
-          <p id="pm-pay-text">Pay the first half and we'll start on your map. The second half, plus any extras you picked, is due when it goes live.</p>
+          <p id="pm-pay-text">Pay half of your total, including extras, to get started. The remaining half is due at launch.</p>
           <p class="pm-pay-go"><a class="pm-btn" id="pm-pay-btn" href="#">Pay the first half →</a></p>
           <p class="pm-pay-later">Not ready yet? That's fine. We saved your request and we'll email you.</p>
         </div>
@@ -718,24 +718,45 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
     var endpoint = 'https://ideakitchen-production.up.railway.app/api/pipit-request';
     var isLive = location.hostname === 'ideakitchen.ai' || location.hostname === 'www.ideakitchen.ai';
     var form = document.getElementById('pm-form');
-    // Stripe checkout for the first half of each map
-    var payLinks = {
-        'Listing Map': { url: 'https://buy.stripe.com/3cI7sK8u87Ttacs3cC7AI1N', half: 1250 },
-        'Project Map': { url: 'https://buy.stripe.com/6oU3cufWA2z9ckAfZo7AI1O', half: 2250 },
-        'Community Map': { url: 'https://buy.stripe.com/9B66oGfWA3DdesI6oO7AI1P', half: 3750 }
-    };
+    var packageCodes = {'Listing Map':'listing','Project Map':'project','Community Map':'community'};
     function showPanel(id) {
         document.getElementById('pm-quote-body').hidden = true;
         var panel = document.getElementById(id);
         panel.hidden = false;
         panel.focus();
     }
-    // Back from Stripe after paying
-    (function () {
+    // Only Stripe-confirmed payment displays the success panel.
+    (async function () {
         var q = new URLSearchParams(location.search);
-        if (!q.get('paid')) return;
-        showPanel('pm-paid');
-        if (typeof sendAnalyticsEvent === 'function') sendAnalyticsEvent('pipit_paid', { source: 'maps' });
+        var sessionId = q.get('session_id');
+        if (isLive && q.get('checkout') === 'cancelled') {
+            document.getElementById('pm-form-status').textContent = 'Checkout was cancelled. We saved your request. No payment was taken for this checkout.';
+            try { history.replaceState(null, '', location.pathname + '#quote'); } catch (e) {}
+        }
+        if (!isLive || (!sessionId && !q.has('paid'))) return;
+        try {
+            var response = sessionId && await fetch(endpoint + '?session_id=' + encodeURIComponent(sessionId), {cache:'no-store'});
+            var outcome = response && response.ok ? await response.json() : {};
+            if (outcome.paid === true) {
+                showPanel('pm-paid');
+                var sendPaid = true;
+                try {
+                    var seen = 'pipit_paid:' + sessionId;
+                    sendPaid = !sessionStorage.getItem(seen);
+                    if (sendPaid) sessionStorage.setItem(seen, '1');
+                } catch (e) {}
+                if (sendPaid && typeof sendAnalyticsEvent === 'function') sendAnalyticsEvent('pipit_paid', {source:'maps'});
+            } else if (outcome.pending === true) {
+                var pending = document.getElementById('pm-thanks');
+                pending.querySelector('h2').textContent = 'Your payment is processing';
+                pending.querySelector('p').textContent = 'Stripe hasn’t confirmed your payment yet. We saved your request. Please don’t pay again while it processes.';
+                showPanel('pm-thanks');
+            } else if (outcome.failed === true) {
+                document.getElementById('pm-form-status').textContent = 'Stripe did not complete this payment. We saved your request.';
+            } else {
+                document.getElementById('pm-form-status').textContent = 'We couldn’t confirm a payment here. If you already paid, check your Stripe receipt before trying again.';
+            }
+        } catch (e) { document.getElementById('pm-form-status').textContent = 'We couldn’t check your payment. If you already paid, check your Stripe receipt before trying again.'; }
         try { history.replaceState(null, '', location.pathname + '#quote'); } catch (e) {}
     })();
     var status = document.getElementById('pm-form-status');
@@ -773,7 +794,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
     var quoteAfter = document.getElementById('pm-quote-after');
     var quoteSay = document.getElementById('pm-quote-say');
     var recap = document.getElementById('pm-recap');
-    var quoteText = '';
+    var quoteText = '', quoteCents = 0;
     var comesWith = { 'Listing Map': { places: 15, ills: 4 }, 'Project Map': { places: 30, ills: 8 }, 'Community Map': { places: 50, ills: 12 } };
     // What each map costs after launch, shown under the total
     var afterNotes = {
@@ -845,8 +866,10 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
         quoteAfter.textContent = afterNote;
         quoteAfter.hidden = !afterNote;
         recap.hidden = !hasMap;
-        recap.textContent = hasMap ? 'Your quote: ' + money(total) : '';
-        var say = hasMap ? 'Your quote is ' + money(total) + '.' + (afterNote ? ' ' + afterNote : '') : '';
+        quoteCents = Math.round(total * 100);
+        var halves = hasMap ? money(total / 2) + ' today · ' + money(total / 2) + ' at launch' : '';
+        recap.textContent = hasMap ? 'Your quote: ' + money(total) + ' · ' + halves : '';
+        var say = hasMap ? 'Your quote is ' + money(total) + '. ' + halves + '.' + (afterNote ? ' ' + afterNote : '') : '';
         if (quoteSay.textContent !== say) quoteSay.textContent = say;
         quoteText = hasMap ? lines.map(function (l) { return l[0] + ' ' + dollars(l[1]); }).join('; ') + ' | Total ' + money(total) : '';
     }
@@ -904,11 +927,10 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
         var where = form.elements.where.value.trim();
         var role = form.elements.role.value;
         var mapName = packageSelect.value ? packageSelect.options[packageSelect.selectedIndex].text.replace(/ \(.*\)$/, '') : '';
-        var pay = payLinks[mapName];
-        var ref = 'pm-' + Date.now().toString(36) + '-' + Math.random().toString(36).slice(2, 7);
+        var pack = packageCodes[mapName];
+        var expectedQuote = quoteCents;
+        var pick = pack ? {pack:pack, places:countOf(document.getElementById('pm-more-places')), illustrations:countOf(document.getElementById('pm-more-ills')), video:document.querySelector('#pm-addons input[type=checkbox]').checked} : null;
         var pain = 'Pipit Maps request'
-            + '\nRef: ' + ref
-            + '\nCheckout: ' + (pay ? 'sent to Stripe for the first half (' + dollars(pay.half) + '). Not paid until Stripe shows a payment with this ref.' : 'none, no map picked')
             + '\nPackage: ' + (packageSelect.value || 'Not chosen')
             + '\nQuote: ' + (quoteText || 'No map picked')
             + '\nWhat it is: ' + form.elements.what.value
@@ -935,23 +957,30 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
                     wants: ['map'],
                     site: form.elements.site.value,
                     company: form.elements.company.value,
-                    source: 'maps'
+                    source: 'maps', mapsCheckout: pick, quoteTotalCents: expectedQuote
                 })
             });
             var result = await response.json().catch(function () { return {}; });
             if (!response.ok) throw new Error(result.error || 'Please try again.');
 
-            if (pay) {
-                // The request is saved first, so we can follow up if checkout isn't finished
-                var payUrl = pay.url + '?prefilled_email=' + encodeURIComponent(email) + '&client_reference_id=' + encodeURIComponent(ref);
-                var payBtn = document.getElementById('pm-pay-btn');
-                payBtn.href = payUrl;
-                payBtn.textContent = 'Pay ' + dollars(pay.half) + ' and get started →';
-                document.getElementById('pm-pay-text').textContent = 'The first half of your ' + mapName + ' is ' + dollars(pay.half) + '. Pay it now and we\'ll start on your map. The second half, plus any extras you picked, is due when it goes live.';
-                payBtn.addEventListener('click', function () {
-                    if (typeof sendAnalyticsEvent === 'function') sendAnalyticsEvent('pipit_checkout', { source: 'maps', map: mapName });
-                });
-                showPanel('pm-pay');
+            if (pick) {
+                var payment = result.checkout;
+                if (result.checkoutUnavailable || !payment || payment.total !== expectedQuote || payment.deposit + payment.balance !== expectedQuote ||
+                    payment.deposit !== Math.floor(expectedQuote / 2) || typeof payment.url !== 'string' ||
+                    new URL(payment.url).origin !== 'https://checkout.stripe.com') {
+                    var panel = document.getElementById('pm-thanks');
+                    panel.querySelector('p').textContent = 'We saved your request, but Stripe checkout isn’t available right now. No payment was taken. We’ll email you with the next step.';
+                    showPanel('pm-thanks');
+                } else {
+                    var payBtn = document.getElementById('pm-pay-btn');
+                    payBtn.href = payment.url;
+                    payBtn.textContent = 'Pay ' + money(payment.deposit / 100) + ' and get started →';
+                    document.getElementById('pm-pay-text').textContent = money(payment.deposit / 100) + ' is due today (half of ' + money(payment.total / 100) + ', including extras). The remaining ' + money(payment.balance / 100) + ' is due when your map goes live.';
+                    payBtn.addEventListener('click', function () {
+                        if (typeof sendAnalyticsEvent === 'function') sendAnalyticsEvent('pipit_checkout', {source:'maps', map:mapName});
+                    });
+                    showPanel('pm-pay');
+                }
             } else {
                 showPanel('pm-thanks');
             }
