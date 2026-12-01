@@ -133,6 +133,8 @@ img{max-width:100%;}
 .pm-play::before{content:"";position:absolute;left:31px;top:24px;border-style:solid;border-width:14px 0 14px 22px;border-color:transparent transparent transparent #FFF8F0;}
 .pm-play:hover{transform:scale(1.06);background:#A0522D;}
 .pm-play[hidden]{display:none;}
+.pm-reel-toggle{display:block;min-height:44px;margin:.65rem auto 0;padding:.45rem .9rem;border:1px solid #4A2040;border-radius:2px;background:#FFF8F0;color:#4A2040;font:1rem 'Source Serif 4',Georgia,serif;cursor:pointer;}
+.pm-reel-toggle:focus-visible,.pm-play:focus-visible{outline:3px solid #4A2040;outline-offset:4px;}
 .pm-reel figcaption{padding:.7rem .2rem .8rem;font-size:.88rem;font-style:italic;color:#5a514c;text-align:center;}
 .pm-demo-text p{margin-top:1rem;font-size:1.08rem;line-height:1.65;color:#3d3936;}
 
@@ -244,6 +246,10 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
 .pm-slip-total > span:first-child{font-family:'Special Elite',monospace;font-size:1rem;color:#4A2040;}
 .pm-slip-sum{font-family:'Special Elite',monospace;font-size:1.9rem;line-height:1;color:#1A1A1A;text-align:right;white-space:nowrap;}
 .pm-slip-sum small{font-family:'Source Serif 4',Georgia,serif;font-size:.9rem;font-style:italic;color:#5a514c;margin-left:.3rem;}
+.pm-slip-payment{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.5rem .75rem;margin:.9rem 0 0;padding-top:.8rem;border-top:1px dotted #cdbf9f;font-size:.95rem;line-height:1.45;color:#3d3936;}
+.pm-slip-payment[hidden]{display:none;}
+.pm-slip-payment dt{min-width:0;}
+.pm-slip-payment dd{margin:0;text-align:right;white-space:nowrap;color:#1A1A1A;}
 .pm-slip-after{margin-top:.8rem;font-size:.95rem;font-style:italic;line-height:1.5;color:#5a514c;}
 .pm-page .pm-recap{font-family:'Special Elite',monospace;font-size:1rem;color:#1A1A1A;}
 .pm-form-actions{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem 1.5rem;margin-top:.5rem;padding-top:1.5rem;border-top:1px solid #cbbd9b;}
@@ -324,7 +330,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
 }
 @media (prefers-reduced-motion:reduce){
   html{scroll-behavior:auto;}
-  .pm-map,.pm-pull,.pm-btn{transition:none;}
+  .pm-map,.pm-pull,.pm-btn,.pm-play,.pm-step-btn{transition:none;}
   .pm-map-apart,.pm-view.is-apart .pm-map-stacked{transform:none;}
   .pm-pull:hover{transform:none;}
 }
@@ -388,7 +394,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
     <section class="pm-section">
       <div class="pm-place-head">
         <h2 class="pm-h2">Tap a place to see what's there</h2>
-        <p>Each place opens with its own picture and a short note about it. A button hands off to Google Maps for directions.</p>
+        <p>Each place opens with a short note about it and a button for Google Maps directions. Featured places have custom illustrations based on the actual location.</p>
       </div>
       <figure class="pm-frame">
         <img src="pipit-maps/map-place.jpg" width="1484" height="738" loading="lazy" alt="The map zoomed in on Sterling Center, with its place page open: an illustration of the patio, a short description and an Open in Google Maps button">
@@ -417,7 +423,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
           <figcaption><h3>What's coming</h3><p>Planned stores, parks and transit stops, each tied to its public source like a city planning file.</p></figcaption>
         </figure>
       </div>
-      <p class="pm-atlas-close">Every place gets its own illustration in the same paper style.</p>
+      <p class="pm-atlas-close">These examples show the paper style. Your custom illustrations are based on actual featured places on your map.</p>
       <aside class="pm-land">
         <h3>Selling land or a commercial site?</h3>
         <p>The map can show how close the highway is, where the nearest transit stop sits and what's being built around the lot. Buyers get a picture of the area a few years out, with a source behind every project. The Project Map was made for sites like this one.</p>
@@ -432,13 +438,14 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
           <video id="pm-video" muted loop playsinline preload="metadata" poster="pipit-maps/map-demo-poster.jpg" width="1080" height="1350" aria-label="A short video of the Sterling Ranch map moving">
             <source src="pipit-maps/map-demo.mp4" type="video/mp4">
           </video>
-          <button class="pm-play" id="pm-play" type="button" aria-label="Play the video"></button>
+          <button class="pm-play" id="pm-play" type="button" aria-label="Play the video" aria-controls="pm-video"></button>
         </div>
+        <button class="pm-reel-toggle" id="pm-video-toggle" type="button" aria-controls="pm-video">Play video</button>
         <figcaption>The Sterling Ranch map, moving.</figcaption>
       </figure>
       <div class="pm-demo-text">
         <h2 class="pm-h2">Watch it move</h2>
-        <p>Every map comes with a short video like this one. It's sized for a phone, so you can post it with your listing or share it on social.</p>
+        <p>Every map includes a short video like this one, sized for a phone and ready to download and share. Your clickable map lives at its own web link. The optional $750 pitch video is a separate edit for a pitch deck or ad.</p>
       </div>
     </section>
 
@@ -455,9 +462,8 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
             <p class="pm-card-for">For one property, lot or listing.</p>
             <p class="pm-price">$2,500<small>USD</small></p>
             <ul>
-              <li>Up to 15 nearby places, each with its own page</li>
+              <li>Up to 15 nearby place pages, with 4 custom illustrations based on actual featured places</li>
               <li>A layer for what's coming nearby, tied to public sources</li>
-              <li>4 illustrations in the paper style</li>
               <li>The video of your map moving</li>
               <li>Your map online at its own link for a year</li>
               <li>Delivered as is, with no edits or updates afterward</li>
@@ -473,7 +479,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
             <ul>
               <li>Up to 30 nearby places, each with its own page</li>
               <li>A layer for what's coming nearby, with when each project is due</li>
-              <li>8 illustrations in the paper style</li>
+              <li>8 custom illustrations based on actual featured places on your map</li>
               <li>The video of your map moving</li>
               <li>Your map online at its own link for a year</li>
               <li>Can be kept current with a monthly plan</li>
@@ -489,7 +495,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
             <ul>
               <li>Up to 50 nearby places, each with its own page</li>
               <li>A layer for what's coming nearby, with when each project is due</li>
-              <li>12 illustrations in the paper style</li>
+              <li>12 custom illustrations based on actual featured places on your map</li>
               <li>The video of your map moving</li>
               <li>Your map online at its own link for a year</li>
               <li>Kept current for its first 6 months</li>
@@ -603,7 +609,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
                     <label class="pm-add">
                       <span class="pm-add-name">A pitch video</span>
                       <input class="pm-tick" type="checkbox" value="Pitch video" data-price="750" data-name="Extra pitch video">
-                      <span class="pm-add-hint">Your map already comes with a video of it moving. This is an extra one, cut for a pitch deck or an ad. It's $750.</span>
+                      <span class="pm-add-hint">The short video of your map moving is included. Add a separate edit for a pitch deck or ad for $750.</span>
                     </label>
                   </div>
                 </fieldset>
@@ -614,6 +620,10 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
                   <p class="pm-slip-empty" id="pm-quote-empty">Pick a map and your total will show up here.</p>
                   <ul id="pm-quote-lines" hidden></ul>
                   <p class="pm-slip-total" id="pm-quote-total-row" hidden><span>Total</span><span class="pm-slip-sum" id="pm-quote-total"></span></p>
+                  <dl class="pm-slip-payment" id="pm-quote-payment" aria-label="Payment schedule" hidden>
+                    <dt>Due today (50%)</dt><dd id="pm-quote-deposit"></dd>
+                    <dt>Due when your map goes live</dt><dd id="pm-quote-balance"></dd>
+                  </dl>
                   <p class="pm-slip-after" id="pm-quote-after" hidden></p>
                 </div>
               </div>
@@ -765,22 +775,26 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
     // Demo video: plays muted on a loop once it's on screen, unless the visitor prefers less motion
     var video = document.getElementById('pm-video');
     var play = document.getElementById('pm-play');
+    var videoToggle = document.getElementById('pm-video-toggle');
     var calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     var noVideo = false;
+    var userPaused = false;
     function tryPlay() { if (noVideo) return; var r = video.play(); if (r && r.catch) r.catch(function () { if (!noVideo) play.hidden = false; }); }
+    function toggleVideo() { if (video.paused) { userPaused = false; tryPlay(); } else { userPaused = true; video.pause(); } }
     // If the video file can't load, keep the still frame and drop the play button so nothing looks broken
     var videoSource = video.querySelector('source');
-    function markNoVideo() { noVideo = true; play.hidden = true; video.style.cursor = 'default'; }
+    function markNoVideo() { noVideo = true; play.hidden = true; videoToggle.hidden = true; video.style.cursor = 'default'; }
     if (videoSource) videoSource.addEventListener('error', markNoVideo);
     video.addEventListener('error', markNoVideo);
     if (video.networkState === 3) markNoVideo();
-    video.addEventListener('playing', function () { play.hidden = true; });
-    video.addEventListener('pause', function () { if (!noVideo) play.hidden = false; });
-    play.addEventListener('click', tryPlay);
-    video.addEventListener('click', function () { if (video.paused) tryPlay(); else video.pause(); });
+    video.addEventListener('playing', function () { var moveFocus = document.activeElement === play; play.hidden = true; videoToggle.textContent = 'Pause video'; if (moveFocus) videoToggle.focus(); });
+    video.addEventListener('pause', function () { if (!noVideo) play.hidden = false; videoToggle.textContent = 'Play video'; });
+    play.addEventListener('click', function () { userPaused = false; tryPlay(); });
+    videoToggle.addEventListener('click', toggleVideo);
+    video.addEventListener('click', toggleVideo);
     if (!calm && 'IntersectionObserver' in window) {
         new IntersectionObserver(function (entries) {
-            entries.forEach(function (e) { if (e.isIntersecting) tryPlay(); else if (!video.paused) video.pause(); });
+            entries.forEach(function (e) { if (e.isIntersecting && !userPaused) tryPlay(); else if (!e.isIntersecting && !video.paused) video.pause(); });
         }, { threshold: 0.35 }).observe(video);
     }
 
@@ -791,6 +805,9 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
     var quoteEmpty = document.getElementById('pm-quote-empty');
     var quoteTotalRow = document.getElementById('pm-quote-total-row');
     var quoteTotal = document.getElementById('pm-quote-total');
+    var quotePayment = document.getElementById('pm-quote-payment');
+    var quoteDeposit = document.getElementById('pm-quote-deposit');
+    var quoteBalance = document.getElementById('pm-quote-balance');
     var quoteAfter = document.getElementById('pm-quote-after');
     var quoteSay = document.getElementById('pm-quote-say');
     var recap = document.getElementById('pm-recap');
@@ -835,7 +852,7 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
             var base = parseInt(opt.getAttribute('data-price'), 10);
             lines.push([name, base]); total += base;
             document.getElementById('pm-places-hint').textContent = 'Your ' + name + ' comes with up to ' + comesWith[name].places + ' places. Each set of 10 more is $500.';
-            document.getElementById('pm-ills-hint').textContent = 'Your ' + name + ' comes with ' + comesWith[name].ills + ' illustrations. Each extra one is $150.';
+            document.getElementById('pm-ills-hint').textContent = 'Your ' + name + ' comes with ' + comesWith[name].ills + ' custom illustrations based on actual featured places on your map. Each extra one is $150.';
             if (nPlaces) { lines.push([(nPlaces * 10) + ' more places', nPlaces * parseInt(places.getAttribute('data-price'), 10)]); }
             if (nIlls) { lines.push([nIlls + (nIlls === 1 ? ' extra illustration' : ' extra illustrations'), nIlls * parseInt(ills.getAttribute('data-price'), 10)]); }
             document.querySelectorAll('#pm-addons input[type=checkbox]:checked').forEach(function (c) {
@@ -853,6 +870,9 @@ textarea.pm-input{resize:vertical;line-height:1.5;}
         });
         quoteLines.hidden = !hasMap;
         quoteTotalRow.hidden = !hasMap;
+        quotePayment.hidden = !hasMap;
+        quoteDeposit.textContent = hasMap ? money(total / 2) : '';
+        quoteBalance.textContent = hasMap ? money(total / 2) : '';
         quoteTotal.textContent = '';
         if (hasMap) {
             quoteTotal.appendChild(document.createTextNode(dollars(total) + ' '));
